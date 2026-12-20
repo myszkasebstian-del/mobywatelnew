@@ -19,6 +19,7 @@
       --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.06);
       --shadow-btn: 0 3px 10px rgba(15, 23, 42, 0.05);
       --font-android: "Roboto", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --card-bg-url: none;
     }
 
     * {
@@ -149,7 +150,6 @@
       box-shadow: var(--shadow-card);
     }
 
-    /* Wyższa karta (min-height + większy dolny padding), żeby zmieścić dół orła i rzędy RP pod PESEL-em */
     .doc-card {
       position: relative;
       overflow: hidden;
@@ -157,12 +157,12 @@
       background:
         linear-gradient(
           90deg,
-          rgba(255, 255, 255, 0.86) 0%,
-          rgba(247, 250, 254, 0.64) 48%,
-          rgba(232, 242, 252, 0.36) 100%
+          rgba(255, 255, 255, 0.88) 0%,
+          rgba(247, 250, 254, 0.65) 50%,
+          rgba(232, 242, 252, 0.28) 100%
         ),
-        url("karta-tlo.jpg") right bottom / cover no-repeat,
-        linear-gradient(150deg, #f7fafe 0%, #d4e5f7 100%);
+        var(--card-bg-url) right center / cover no-repeat,
+        linear-gradient(150deg, #f7fafe 0%, #c4dcf5 100%);
       padding: 16px 16px 64px;
     }
 
@@ -435,7 +435,7 @@
 
     <main class="screen">
       <article class="doc-wrapper" aria-label="Karta mDowód">
-        <section class="doc-card">
+        <section class="doc-card" id="doc-card">
           <div class="doc-card__content">
             <div class="left-col">
               <div class="photo-box">
@@ -542,7 +542,6 @@
 
     <div class="bottom-chrome">
       <nav class="bottom-nav" aria-label="Nawigacja dolna">
-        <!-- 1. Dokumenty: stos dokumentów z dwoma zakładkami u góry -->
         <button class="nav-btn is-active" type="button" aria-current="page">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <rect x="6.5" y="3.5" width="11" height="2" rx="1" fill="#7aa7f7"/>
@@ -552,7 +551,6 @@
           <span>Dokumenty</span>
         </button>
 
-        <!-- 2. Usługi: teczka z wystającą kartką/zakładką u góry -->
         <button class="nav-btn" type="button">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 7.5A2 2 0 0 1 6 5.5h3.5l1.6 1.8H18a2 2 0 0 1 2 2v8.7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5z"/>
@@ -561,7 +559,6 @@
           <span>Usługi</span>
         </button>
 
-        <!-- 3. Kod QR: celownik z pionowymi kreskami kodu w środku -->
         <button class="nav-btn" type="button">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/>
@@ -570,7 +567,6 @@
           <span>Kod QR</span>
         </button>
 
-        <!-- 4. Więcej: siatka 2x2 z serduszkiem w lewym górnym rogu -->
         <button class="nav-btn" type="button">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
             <path d="M7.5 10.3C5.3 8.7 4.2 7.5 4.2 6.1A1.9 1.9 0 0 1 6.1 4.2c.7 0 1.2.3 1.4.8.2-.5.7-.8 1.4-.8a1.9 1.9 0 0 1 1.9 1.9c0 1.4-1.1 2.6-3.3 4.2z"/>
@@ -589,8 +585,58 @@
   </div>
 
   <script>
+    // Lista nazw do sprawdzenia (dopisz tu np. "karta234.jpg" lub użyj ?bg=karta234.jpg w adresie)
+    const CARD_BG_CANDIDATES = [
+      "karta234.jpg",
+      "karta1549.jpg",
+      "karta-tlo.jpg",
+      "karta-tlo.png",
+      "tlo.jpg",
+      "tlo.png"
+    ];
+
+    function checkImage(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(url);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    async function applyCardBackground() {
+      const card = document.getElementById("doc-card");
+      if (!card) return;
+
+      const params = new URLSearchParams(window.location.search);
+      const queryBg = params.get("bg");
+      const list = [];
+
+      if (queryBg) list.push(queryBg);
+
+      try {
+        const res = await fetch("bg-manifest.json", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.files)) list.push(...data.files);
+          if (typeof data.file === "string") list.unshift(data.file);
+        }
+      } catch (_) {}
+
+      list.push(...CARD_BG_CANDIDATES);
+
+      for (const candidate of list) {
+        if (!candidate) continue;
+        const ok = await checkImage(candidate);
+        if (ok) {
+          card.style.setProperty("--card-bg-url", `url("${ok}")`);
+          return;
+        }
+      }
+    }
+
     function pad2(num) {
-      return String(num).padStart(2, '0');
+      return String(num).padStart(2, "0");
     }
 
     function updateClock() {
@@ -602,8 +648,8 @@
       const month = pad2(now.getMonth() + 1);
       const year = now.getFullYear();
 
-      const statusClock = document.getElementById('status-clock');
-      const liveTimestamp = document.getElementById('live-timestamp');
+      const statusClock = document.getElementById("status-clock");
+      const liveTimestamp = document.getElementById("live-timestamp");
 
       if (statusClock) {
         statusClock.textContent = `${hours}:${minutes}`;
@@ -613,17 +659,18 @@
       }
     }
 
+    applyCardBackground();
     updateClock();
     setInterval(updateClock, 1000);
 
-    document.querySelectorAll('.nav-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-btn').forEach((b) => {
-          b.classList.remove('is-active');
-          b.removeAttribute('aria-current');
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => {
+          b.classList.remove("is-active");
+          b.removeAttribute("aria-current");
         });
-        btn.classList.add('is-active');
-        btn.setAttribute('aria-current', 'page');
+        btn.classList.add("is-active");
+        btn.setAttribute("aria-current", "page");
       });
     });
   </script>
