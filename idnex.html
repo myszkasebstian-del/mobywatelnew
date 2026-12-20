@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f7fa" />
+  <title>mDowód — Android UI 1:1</title>
+  <style>
+    :root {
+      --bg-outer: #f5f7fa;
+      --bg-app: #f5f7fa;
+      --surface: #ffffff;
+      --ink: #1e2633;
+      --muted: #647081;
+      --blue: #1665e8;
+      --green: #388338;
+      --divider: #e8ecf2;
+      --card-radius: 18px;
+      --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --shadow-btn: 0 3px 10px rgba(15, 23, 42, 0.05);
+      --font-android: "Roboto", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg-outer);
+      font-family: var(--font-android);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+    }
+
+    .android-device {
+      width: 100%;
+      max-width: 412px;
+      min-height: 100dvh;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 441px) {
+      .android-device {
+        height: 100dvh;
+        max-height: 915px;
+        border-radius: 28px;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+        overflow: hidden;
+      }
+    }
+
+    .top-chrome {
+      background: var(--bg-app);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .status-bar {
+      height: 36px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-bar__right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .app-bar {
+      height: 48px;
+      padding: 0 10px;
+      display: grid;
+      grid-template-columns: 92px 1fr 44px;
+      align-items: center;
+    }
+
+    .back-btn,
+    .help-btn {
+      border: 0;
+      outline: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .back-btn {
+      color: var(--blue);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 8px 4px;
+    }
+
+    .app-bar__title {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #18202c;
+    }
+
+    .help-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      justify-self: end;
+      padding: 0;
+    }
+
+    .timestamp {
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+      padding: 2px 16px 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .doc-wrapper {
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Wyższa karta (min-height + większy dolny padding), żeby zmieścić dół orła i rzędy RP pod PESEL-em */
+    .doc-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 318px;
+      background:
+        linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.86) 0%,
+          rgba(247, 250, 254, 0.64) 48%,
+          rgba(232, 242, 252, 0.36) 100%
+        ),
+        url("karta-tlo.jpg") right bottom / cover no-repeat,
+        linear-gradient(150deg, #f7fafe 0%, #d4e5f7 100%);
+      padding: 16px 16px 64px;
+    }
+
+    .doc-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(
+        circle at 80% 52%,
+        rgba(247, 250, 254, 0.32) 0%,
+        rgba(247, 250, 254, 0.10) 60%,
+        rgba(205, 225, 246, 0.12) 100%
+      );
+    }
+
+    .doc-card__content {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 122px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .photo-box {
+      width: 122px;
+      height: 158px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #d4d8dd;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(100%) contrast(1.03);
+      display: block;
+    }
+
+    .flag-pl {
+      position: relative;
+      width: 66px;
+      height: 42px;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      background: #ffffff;
+    }
+
+    .flag-pl::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 50%;
+      background: #dc143c;
+    }
+
+    .emblem-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0.78;
+    }
+
+    .emblem-text {
+      font-size: 10.5px;
+      line-height: 1.22;
+      color: #7c8696;
+      font-weight: 500;
+    }
+
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 2px;
+    }
+
+    .field__value {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.18;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field__label {
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.22;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .status-strip {
+      background: var(--surface);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      border-top: 1px solid rgba(226, 232, 240, 0.45);
+    }
+
+    .status-strip__text {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: -0.01em;
+    }
+
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 2px 2px 6px;
+    }
+
+    .shortcut {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .shortcut__circle {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: var(--shadow-btn);
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s ease;
+    }
+
+    .shortcut:active .shortcut__circle {
+      transform: scale(0.95);
+    }
+
+    .shortcut__label {
+      font-size: 11.5px;
+      line-height: 1.22;
+      font-weight: 500;
+      color: #374151;
+      text-align: center;
+    }
+
+    .bottom-chrome {
+      background: var(--surface);
+      border-top: 1px solid var(--divider);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .bottom-nav {
+      height: 62px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+    }
+
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      color: #6b7280;
+      cursor: pointer;
+    }
+
+    .nav-btn.is-active {
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .gesture-bar {
+      height: 20px;
+      display: grid;
+      place-items: center;
+    }
+
+    .gesture-pill {
+      width: 116px;
+      height: 4px;
+      border-radius: 999px;
+      background: #111827;
+    }
+
+    @media (max-width: 360px) {
+      .doc-card {
+        min-height: 300px;
+        padding-bottom: 54px;
+      }
+      .doc-card__content {
+        grid-template-columns: 112px 1fr;
+        gap: 12px;
+      }
+      .photo-box {
+        width: 112px;
+        height: 146px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="android-device">
+    <div class="top-chrome">
+      <div class="status-bar">
+        <span id="status-clock">9:41</span>
+        <div class="status-bar__right" aria-hidden="true">
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="#111827">
+            <rect x="0" y="8" width="2.5" height="4" rx="0.8"/>
+            <rect x="4.3" y="5.5" width="2.5" height="6.5" rx="0.8"/>
+            <rect x="8.6" y="2.8" width="2.5" height="9.2" rx="0.8"/>
+            <rect x="12.9" y="0" width="2.5" height="12" rx="0.8"/>
+          </svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="#111827">
+            <path d="M8 9.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zm-3.6-1.2a5.2 5.2 0 0 1 7.2 0l1.1-1.1a6.8 6.8 0 0 0-9.4 0l1.1 1.1zm-2.7-2.7a9 9 0 0 1 12.6 0l1.1-1.1a10.6 10.6 0 0 0-14.8 0l1.1 1.1z"/>
+          </svg>
+          <svg width="22" height="12" viewBox="0 0 22 12" fill="none">
+            <rect x="0.7" y="1.2" width="18.2" height="9.6" rx="2.2" fill="#111827"/>
+            <rect x="19.8" y="3.8" width="1.8" height="4.4" rx="0.9" fill="#111827"/>
+          </svg>
+        </div>
+      </div>
+
+      <header class="app-bar">
+        <button class="back-btn" type="button" aria-label="Wróć">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1665e8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+          <span>Wróć</span>
+        </button>
+        <div class="app-bar__title">mDowód</div>
+        <button class="help-btn" type="button" aria-label="Pomoc">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9.5"/>
+            <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.8-2.4 2.3-2.4 4.1" stroke-linecap="round"/>
+            <circle cx="12" cy="17.2" r="1" fill="#6b7280" stroke="none"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="timestamp" id="live-timestamp">Czas: 00:00:00 00.00.0000</div>
+    </div>
+
+    <main class="screen">
+      <article class="doc-wrapper" aria-label="Karta mDowód">
+        <section class="doc-card">
+          <div class="doc-card__content">
+            <div class="left-col">
+              <div class="photo-box">
+                <img
+                  src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='248' height='320' viewBox='0 0 248 320'%3E%3Crect width='248' height='320' fill='%23d4d8dd'/%3E%3Ccircle cx='124' cy='116' r='48' fill='%238c939c'/%3E%3Cpath d='M38 320c8-64 46-102 86-102s78 38 86 102z' fill='%236f7680'/%3E%3C/svg%3E"
+                  alt="Zdjęcie profilowe"
+                />
+              </div>
+
+              <div class="flag-pl" aria-label="Flaga Polski"></div>
+
+              <div class="emblem-row">
+                <svg width="32" height="38" viewBox="0 0 34 40" aria-hidden="true">
+                  <path d="M3 2 H31 V22 C31 32 17 38 17 38 C17 38 3 32 3 22 Z" fill="#a8b0bd"/>
+                  <path d="M17 6l2.6 4.2 4.6-2-2 5 5.2 2.4-5.2 3.2 2.6 7-5.8-2.2-2 6.8-2-6.8-5.8 2.2 2.6-7-5.2-3.2 5.2-2.4-2-5 4.6 2z" fill="#f8fafc"/>
+                </svg>
+                <div class="emblem-text">Rzeczpospolita<br/>Polska</div>
+              </div>
+            </div>
+
+            <div class="fields">
+              <div>
+                <div class="field__value">MARTA</div>
+                <div class="field__label">Imię (imiona)</div>
+              </div>
+              <div>
+                <div class="field__value">KOWALSKA</div>
+                <div class="field__label">Nazwisko</div>
+              </div>
+              <div>
+                <div class="field__value">POLSKIE</div>
+                <div class="field__label">Obywatelstwo</div>
+              </div>
+              <div>
+                <div class="field__value">14.07.1991</div>
+                <div class="field__label">Data urodzenia</div>
+              </div>
+              <div>
+                <div class="field__value">91071427765</div>
+                <div class="field__label">Numer PESEL</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="status-strip" aria-label="Status dokumentu">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.5" stroke="#388338" stroke-width="2.5"/>
+            <path d="M11.5 18.5 L16 23 L25 13.5" stroke="#388338" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="status-strip__text">Dokument ważny</div>
+        </section>
+      </article>
+
+      <section class="shortcuts" aria-label="Skróty">
+        <button class="shortcut" type="button">
+          <span class="shortcut__circle">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 10V6a1 1 0 0 1 1-1h4M18 5h4a1 1 0 0 1 1 1v4M23 18v4a1 1 0 0 1-1 1h-4M10 23H6a1 1 0 0 1-1-1v-4"/>
+              <path d="M10.5 14.2l2.4 2.4 5.1-5.2"/>
+            </svg>
+          </span>
+          <span class="shortcut__label">Potwierdź<br/>swoje dane</span>
+        </button>
+
+        <button class="shortcut" type="button">
+          <span class="shortcut__circle">
+            <svg width="28" height="20" viewBox="0 0 32 24" aria-hidden="true">
+              <defs>
+                <linearGradient id="id-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#93c5fd"/>
+                  <stop offset="100%" stop-color="#f9a8d4"/>
+                </linearGradient>
+              </defs>
+              <rect x="2" y="3" width="28" height="18" rx="4" fill="url(#id-grad)"/>
+            </svg>
+          </span>
+          <span class="shortcut__label">Dane dowodu<br/>osobistego</span>
+        </button>
+
+        <button class="shortcut" type="button">
+          <span class="shortcut__circle">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="#2563eb" stroke-width="1.9" stroke-linejoin="round">
+              <path d="M14 4l7.5 3.3v6.2c0 5-3.2 8.7-7.5 10.5-4.3-1.8-7.5-5.5-7.5-10.5V7.3L14 4z"/>
+              <rect x="11.2" y="13.2" width="5.6" height="4.6" rx="1"/>
+              <path d="M12.5 13.2v-1.6a1.5 1.5 0 0 1 3 0v1.6"/>
+            </svg>
+          </span>
+          <span class="shortcut__label">Zastrzeż<br/>PESEL</span>
+        </button>
+
+        <button class="shortcut" type="button">
+          <span class="shortcut__circle">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="#2563eb" aria-hidden="true">
+              <circle cx="6" cy="12" r="1.8"/>
+              <circle cx="12" cy="12" r="1.8"/>
+              <circle cx="18" cy="12" r="1.8"/>
+            </svg>
+          </span>
+          <span class="shortcut__label">Pozostałe<br/>skróty</span>
+        </button>
+      </section>
+    </main>
+
+    <div class="bottom-chrome">
+      <nav class="bottom-nav" aria-label="Nawigacja dolna">
+        <!-- 1. Dokumenty: stos dokumentów z dwoma zakładkami u góry -->
+        <button class="nav-btn is-active" type="button" aria-current="page">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="6.5" y="3.5" width="11" height="2" rx="1" fill="#7aa7f7"/>
+            <rect x="5" y="6.2" width="14" height="2" rx="1" fill="#4b89f2"/>
+            <rect x="3.5" y="9" width="17" height="11.5" rx="2.4" fill="#1665e8"/>
+          </svg>
+          <span>Dokumenty</span>
+        </button>
+
+        <!-- 2. Usługi: teczka z wystającą kartką/zakładką u góry -->
+        <button class="nav-btn" type="button">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7.5A2 2 0 0 1 6 5.5h3.5l1.6 1.8H18a2 2 0 0 1 2 2v8.7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5z"/>
+            <path d="M4 10h16"/>
+          </svg>
+          <span>Usługi</span>
+        </button>
+
+        <!-- 3. Kod QR: celownik z pionowymi kreskami kodu w środku -->
+        <button class="nav-btn" type="button">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/>
+            <path d="M8.5 10.2v3.6M11 8.8v6.4M13.5 9.6v4.8M16 10.5v3"/>
+          </svg>
+          <span>Kod QR</span>
+        </button>
+
+        <!-- 4. Więcej: siatka 2x2 z serduszkiem w lewym górnym rogu -->
+        <button class="nav-btn" type="button">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7.5 10.3C5.3 8.7 4.2 7.5 4.2 6.1A1.9 1.9 0 0 1 6.1 4.2c.7 0 1.2.3 1.4.8.2-.5.7-.8 1.4-.8a1.9 1.9 0 0 1 1.9 1.9c0 1.4-1.1 2.6-3.3 4.2z"/>
+            <circle cx="16.8" cy="7.2" r="3"/>
+            <circle cx="7.4" cy="16.8" r="3"/>
+            <rect x="13.8" y="13.8" width="6" height="6" rx="1.6"/>
+          </svg>
+          <span>Więcej</span>
+        </button>
+      </nav>
+
+      <div class="gesture-bar" aria-hidden="true">
+        <div class="gesture-pill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function pad2(num) {
+      return String(num).padStart(2, '0');
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hours = now.getHours();
+      const minutes = pad2(now.getMinutes());
+      const seconds = pad2(now.getSeconds());
+      const day = pad2(now.getDate());
+      const month = pad2(now.getMonth() + 1);
+      const year = now.getFullYear();
+
+      const statusClock = document.getElementById('status-clock');
+      const liveTimestamp = document.getElementById('live-timestamp');
+
+      if (statusClock) {
+        statusClock.textContent = `${hours}:${minutes}`;
+      }
+      if (liveTimestamp) {
+        liveTimestamp.textContent = `Czas: ${hours}:${minutes}:${seconds} ${day}.${month}.${year}`;
+      }
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach((b) => {
+          b.classList.remove('is-active');
+          b.removeAttribute('aria-current');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-current', 'page');
+      });
+    });
+  </script>
+</body>
+</html>
